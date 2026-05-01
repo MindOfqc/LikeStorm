@@ -1,0 +1,52 @@
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+**/application-local.yml
+### VS Code ###
+.vscode/
+
+### Log ###
+logs
+
+### Local tools and generated files ###
+.codegraph/
+**/.DS_Store
+**/node_modules/
+**/dist/
+.env
+.env.*
+!.env.example
+session_output.csv
+
+### Non-code documents and reference images ###
+/doc/
+/docs/
+/public/images/

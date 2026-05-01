@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/thumb_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: REPLACE_WITH_LOCAL_MYSQL_USER
+    password: REPLACE_WITH_LOCAL_MYSQL_PASSWORD
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: ""
+  pulsar:
+    client:
+      service-url: pulsar://127.0.0.1:6650
