@@ -1,5 +1,16 @@
 spring:
   application.name: thumb-backend
+  mail:
+    host: ${LIKESTORM_MAIL_HOST:smtp.qq.com}
+    port: ${LIKESTORM_MAIL_PORT:465}
+    username: ${LIKESTORM_MAIL_USER:${likestorm.mail.username:}}
+    password: ${LIKESTORM_MAIL_PASSWORD:${likestorm.mail.password:}}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   mvc:
     servlet:
       path: /api
@@ -31,6 +42,9 @@ knife4j:
     language: zh_cn
 server:
   port: 9199
+logging:
+  level:
+    org.springframework.web: INFO
 # 整合 Prometheus + Grafana
 management:
   endpoints:

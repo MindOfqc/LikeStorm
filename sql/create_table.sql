@@ -9,7 +9,28 @@ create table if not exists user
 (
     id       bigint auto_increment
         primary key,
-    username varchar(128) not null
+    username varchar(128) not null,
+    email varchar(254) null unique,
+    passwordHash varchar(100) null,
+    role varchar(16) not null default 'USER'
+);
+
+create table if not exists login_event (
+    id bigint auto_increment primary key,
+    userId bigint not null,
+    ip varchar(45) not null,
+    location varchar(128) not null default '未知',
+    createdAt datetime not null default CURRENT_TIMESTAMP,
+    index idx_login_event_created (createdAt),
+    index idx_login_event_user (userId)
+);
+
+create table if not exists chat_message (
+    id bigint auto_increment primary key,
+    userId bigint not null,
+    content varchar(1000) not null,
+    createdAt datetime not null default CURRENT_TIMESTAMP,
+    index idx_chat_created (createdAt)
 );
 
 -- 内容表
