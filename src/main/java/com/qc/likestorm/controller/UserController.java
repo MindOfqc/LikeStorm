@@ -8,6 +8,7 @@ import com.qc.likestorm.model.entity.User;
 import com.qc.likestorm.service.UserService;
 import com.qc.likestorm.service.LoginLocationService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -48,7 +49,9 @@ public class UserController {
     }
 
     @GetMapping("/captcha")
-    public BaseResponse<?> captcha(HttpServletRequest request) {
+    public BaseResponse<?> captcha(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
         HttpSession session = request.getSession();
         int target = 20 + random.nextInt(61);
         session.setAttribute("captcha_target", target);

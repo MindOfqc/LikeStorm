@@ -79,7 +79,7 @@ export const userApi = {
     return post('/user/login', { email, password });
   },
   logout() { return post('/user/logout'); },
-  captcha() { return get('/user/captcha'); },
+  captcha() { return get('/user/captcha', { _: Date.now() }); },
   verifyCaptcha(position) { return post('/user/captcha', { position }); },
   sendCode(email) { return post('/user/send-code', { email }); },
   register(data) { return post('/user/register', data); },
