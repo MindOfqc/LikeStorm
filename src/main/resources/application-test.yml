@@ -1,0 +1,25 @@
+spring:
+  mail:
+    username: ${LIKESTORM_TEST_MAIL_USER:test-sender@example.invalid}
+  datasource:
+    url: ${LIKESTORM_TEST_DB_URL:jdbc:mysql://127.0.0.1:3306/likestorm_test}
+    username: ${LIKESTORM_TEST_DB_USER:root}
+    password: ${LIKESTORM_TEST_DB_PASSWORD:}
+  data:
+    redis:
+      host: ${LIKESTORM_TEST_REDIS_HOST:127.0.0.1}
+      port: ${LIKESTORM_TEST_REDIS_PORT:6379}
+      database: ${LIKESTORM_TEST_REDIS_DATABASE:14}
+      password: ${LIKESTORM_TEST_REDIS_PASSWORD:${LIKESTORM_REDIS_PASSWORD:}}
+  session:
+    redis:
+      namespace: ${LIKESTORM_TEST_SESSION_NAMESPACE:likestorm:test}
+
+management:
+  health:
+    mail:
+      enabled: false
+
+likestorm:
+  pulsar:
+    listeners-enabled: false

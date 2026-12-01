@@ -15,13 +15,16 @@ import org.apache.pulsar.client.api.MessageId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.pulsar.core.PulsarTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.mockito.ArgumentCaptor;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,13 +38,14 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest(properties = "likestorm.pulsar.listeners-enabled=false")
 @EnabledIfEnvironmentVariable(named = "LIKESTORM_DISPOSABLE_TEST_DATABASE", matches = "true")
+@ActiveProfiles("test")
 class LikeFlowIntegrationTest {
     @Resource private JdbcTemplate db;
     @Resource private UserService users;
     @Resource(name = "thumbService") private ThumbService thumbs;
     @Resource private BlogMapper blogs;
     @Resource private RedisTemplate<String, Object> redis;
-    @MockBean private PulsarTemplate<ThumbEvent> producer;
+    @MockitoBean private PulsarTemplate<ThumbEvent> producer;
 
     @Test
     void likeAndUndoUpdateRedisAndPersistConsumedEvents() {
@@ -52,6 +56,8 @@ class LikeFlowIntegrationTest {
         db.update("INSERT INTO blog (id, userId, title, content, thumbCount) VALUES (?, ?, ?, ?, ?)",
                 99002L, user.getId(), "点赞测试", "测试内容", 0);
         String key = RedisKeyUtil.getUserThumbKey(user.getId());
+        Set<String> initialTempKeys = redis.keys("thumb:temp:*");
+        initialTempKeys = initialTempKeys == null ? Set.of() : new HashSet<>(initialTempKeys);
         try {
             when(producer.sendAsync(eq("thumb-topic"), any(ThumbEvent.class)))
                     .thenReturn(CompletableFuture.completedFuture(MessageId.earliest));
@@ -82,6 +88,12 @@ class LikeFlowIntegrationTest {
             assertThat(db.queryForObject("SELECT COUNT(*) FROM thumb WHERE userId = ? AND blogId = 99002", Integer.class, user.getId())).isZero();
         } finally {
             redis.delete(key);
+            Set<String> createdTempKeys = redis.keys("thumb:temp:*");
+            if (createdTempKeys != null) {
+                createdTempKeys = new HashSet<>(createdTempKeys);
+                createdTempKeys.removeAll(initialTempKeys);
+                if (!createdTempKeys.isEmpty()) redis.delete(createdTempKeys);
+            }
             db.update("DELETE FROM thumb WHERE userId = ? AND blogId = 99002", user.getId());
             db.update("DELETE FROM blog WHERE id = 99002");
             users.removeById(user.getId());
