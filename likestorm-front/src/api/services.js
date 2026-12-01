@@ -75,19 +75,14 @@ export const userApi = {
    * @param {string} userId - 用户ID
    * @returns {Promise<import('../types/api').BaseResponseUser>}
    */
-  login(userId) {
-    const stringUserId = String(userId);
-    console.log('调用登录API：', `/user/login?userId=${stringUserId}`);
-    return get('/user/login', { userId: stringUserId })
-      .then(response => {
-        console.log('登录API响应：', response);
-        return response;
-      })
-      .catch(error => {
-        console.error('登录API错误：', error);
-        throw error;
-      });
+  login(email, password) {
+    return post('/user/login', { email, password });
   },
+  logout() { return post('/user/logout'); },
+  captcha() { return get('/user/captcha'); },
+  verifyCaptcha(position) { return post('/user/captcha', { position }); },
+  sendCode(email) { return post('/user/send-code', { email }); },
+  register(data) { return post('/user/register', data); },
 
   /**
    * 获取当前登录用户
@@ -105,4 +100,4 @@ export const userApi = {
         throw error;
       });
   },
-}; 
+};

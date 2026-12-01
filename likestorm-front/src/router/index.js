@@ -2,10 +2,22 @@ import { createRouter, createWebHistory } from 'vue-router';
 
 const routes = [
   {
+    path: '/chat',
+    name: 'Chat',
+    component: () => import('../views/Chat.vue'),
+    meta: { title: '对话室' }
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: () => import('../views/Admin.vue'),
+    meta: { title: '管理面板' }
+  },
+  {
     path: '/',
     name: 'Home',
     component: () => import('../views/Home.vue'),
-    meta: { title: '博客首页' }
+    meta: { title: '发现' }
   },
   {
     path: '/blog/:id',
@@ -31,8 +43,19 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
-    // 始终滚动到顶部
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.name === 'Home' && ['#stories', '#ranking'].includes(to.hash)) {
+      const section = document.querySelector(to.hash);
+      if (section) {
+        section.focus({ preventScroll: true });
+        return {
+          el: section,
+          top: parseFloat(getComputedStyle(section).scrollMarginTop),
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        };
+      }
+    }
     return { top: 0 };
   },
 });
@@ -40,8 +63,8 @@ const router = createRouter({
 // 路由前置守卫
 router.beforeEach((to, from, next) => {
   // 设置页面标题
-  document.title = to.meta.title || '博客点赞系统';
+  document.title = `${to.meta.title} · LikeStorm`;
   next();
 });
 
-export default router; 
+export default router;

@@ -24,28 +24,10 @@ const request = axios.create({
   }
 });
 
-// 请求拦截器
-request.interceptors.request.use(
-  (config) => {
-    // 可以在这里添加loading状态
-    document.body.classList.add('api-loading');
-    return config;
-  },
-  (error) => {
-    document.body.classList.remove('api-loading');
-    return Promise.reject(error);
-  }
-);
-
 // 响应拦截器
 request.interceptors.response.use(
-  (response) => {
-    document.body.classList.remove('api-loading');
-    return response;
-  },
+  (response) => response,
   (error) => {
-    document.body.classList.remove('api-loading');
-    
     // 错误处理
     if (error.response) {
       const { status } = error.response;
@@ -53,7 +35,8 @@ request.interceptors.response.use(
       // 处理401未授权错误
       if (status === 401) {
         const userStore = useUserStore();
-        userStore.clearUser();
+        userStore.currentUser = null;
+        userStore.isLoggedIn = false;
         // 可以在这里添加提示或跳转登录页面
         window.location.href = '/login';
       }
@@ -96,4 +79,4 @@ export const post = (url, data = {}) => {
   });
 };
 
-export default request; 
+export default request;

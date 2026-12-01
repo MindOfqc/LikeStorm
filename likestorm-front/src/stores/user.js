@@ -19,21 +19,19 @@ export const useUserStore = defineStore('user', {
      * 登录
      * @param {string} userId 用户ID
      */
-    async login(userId) {
+    async login(email, password) {
       try {
-        const response = await userApi.login(userId);
+        const response = await userApi.login(email, password);
         // 根据接口文档，用户登录接口返回BaseResponseUser类型
         if (response.data && response.data.code === 0 && response.data.data) {
           this.currentUser = response.data.data;
           this.isLoggedIn = true;
           // 保存到本地存储
-          localStorage.setItem('userId', userId);
           return true;
         }
-        return false;
+        throw new Error(response.data?.message || '登录失败');
       } catch (error) {
-        console.error('登录失败', error);
-        return false;
+        throw error;
       }
     },
     
@@ -59,7 +57,8 @@ export const useUserStore = defineStore('user', {
     /**
      * 清除用户信息（登出）
      */
-    clearUser() {
+    async clearUser() {
+      await userApi.logout();
       this.currentUser = null;
       this.isLoggedIn = false;
       localStorage.removeItem('userId');
@@ -69,11 +68,7 @@ export const useUserStore = defineStore('user', {
      * 恢复登录状态（页面刷新后）
      */
     async restoreLogin() {
-      const userId = localStorage.getItem('userId');
-      if (userId) {
-        return await this.login(userId);
-      }
-      return false;
+      return this.fetchCurrentUser();
     },
   },
-}); 
+});
