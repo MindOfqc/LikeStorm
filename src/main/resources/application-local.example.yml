@@ -1,13 +1,21 @@
 spring:
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/thumb_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-    username: REPLACE_WITH_LOCAL_MYSQL_USER
-    password: REPLACE_WITH_LOCAL_MYSQL_PASSWORD
+    url: ${LIKESTORM_DB_URL:jdbc:mysql://127.0.0.1:3306/thumb_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${LIKESTORM_DB_USER:root}
+    password: ${LIKESTORM_DB_PASSWORD:}
   data:
     redis:
-      host: 127.0.0.1
-      port: 6379
-      password: ""
+      database: ${LIKESTORM_REDIS_DATABASE:15}
+      host: ${LIKESTORM_REDIS_HOST:127.0.0.1}
+      port: ${LIKESTORM_REDIS_PORT:6379}
+      password: ${LIKESTORM_REDIS_PASSWORD:}
   pulsar:
     client:
-      service-url: pulsar://127.0.0.1:6650
+      service-url: ${LIKESTORM_PULSAR_SERVICE_URL:pulsar://127.0.0.1:6650}
+
+likestorm:
+  mail:
+    username: ${LIKESTORM_MAIL_USER:}
+    password: ${LIKESTORM_MAIL_PASSWORD:}
+  pulsar:
+    listeners-enabled: ${LIKESTORM_PULSAR_LISTENERS_ENABLED:true}

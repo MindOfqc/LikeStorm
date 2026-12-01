@@ -15,21 +15,24 @@ spring:
     servlet:
       path: /api
   profiles:
-    active: local
+    default: local
   # DataSource Config
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: xxx
-    username: xxx
-    password: xxx
+    url: ${LIKESTORM_DB_URL:jdbc:mysql://127.0.0.1:3306/thumb_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${LIKESTORM_DB_USER:root}
+    password: ${LIKESTORM_DB_PASSWORD:}
   data:
     # Redis 配置
     redis:
-      database: 0
-      host: xxx
-      password: xxx
-      timeout: 5000
-      port: 6379
+      database: ${LIKESTORM_REDIS_DATABASE:15}
+      host: ${LIKESTORM_REDIS_HOST:127.0.0.1}
+      password: ${LIKESTORM_REDIS_PASSWORD:}
+      timeout: ${LIKESTORM_REDIS_TIMEOUT:5000}
+      port: ${LIKESTORM_REDIS_PORT:6379}
+  pulsar:
+    client:
+      service-url: ${LIKESTORM_PULSAR_SERVICE_URL:pulsar://127.0.0.1:6650}
 # mybatis-plus
 mybatis-plus:
   configuration:
@@ -42,6 +45,7 @@ knife4j:
     language: zh_cn
 server:
   port: 9199
+  forward-headers-strategy: ${LIKESTORM_FORWARD_HEADERS_STRATEGY:none}
 logging:
   level:
     org.springframework.web: INFO
@@ -57,3 +61,7 @@ management:
         http:
           server:
             requests: 0.5, 0.75, 0.9, 0.95, 0.99
+
+likestorm:
+  pulsar:
+    listeners-enabled: ${LIKESTORM_PULSAR_LISTENERS_ENABLED:true}
