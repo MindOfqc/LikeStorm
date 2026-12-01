@@ -5,7 +5,7 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 ## 界面预览
 
 <p align="center">
-  <img src="screenshots/home.jpg" alt="LikeStorm 首页完整页面" width="100%" />
+  <img src="readme-assets/home.jpg" alt="LikeStorm 首页完整页面" width="100%" />
 </p>
 <p align="center"><sub>首页完整页面：主视觉、社区概览、文章广场、热门排行与页脚。</sub></p>
 <p align="center"><sub>文章与排行由后端提供；本地若显示“文章加载失败”，请先启动后端并确认 MySQL 可连接。</sub></p>
@@ -13,7 +13,7 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 <details>
   <summary>查看登录页面</summary>
   <p align="center">
-    <img src="screenshots/login.jpg" alt="QQ 邮箱和密码登录页面" width="100%" />
+    <img src="readme-assets/login.jpg" alt="QQ 邮箱和密码登录页面" width="100%" />
   </p>
 </details>
 

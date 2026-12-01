@@ -41,6 +41,7 @@ logs
 **/.DS_Store
 **/node_modules/
 **/dist/
+/screenshots/
 .env
 .env.*
 !.env.example
