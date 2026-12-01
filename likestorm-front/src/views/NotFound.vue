@@ -1,34 +1,14 @@
 <template>
-  <div class="not-found-page">
-    <div class="container-custom py-16">
-      <div class="not-found-content">
-        <h1 class="error-code">404</h1>
-        <h2 class="error-title">页面未找到</h2>
-        <p class="error-message">抱歉，您访问的页面不存在或已被删除。</p>
-        <router-link to="/" class="btn btn-primary mt-6">返回首页</router-link>
-      </div>
-    </div>
+  <div class="site-width not-found-page">
+    <section class="state-panel">
+      <span class="icon-tile tone-yellow"><AppIcon name="compass" /></span>
+      <h1>页面未找到</h1>
+      <p>你访问的页面可能已移动或删除。</p>
+      <RouterLink to="/" class="action action-primary"><AppIcon name="arrow-left" /> 返回发现</RouterLink>
+    </section>
   </div>
 </template>
 
-<style scoped>
-.not-found-page {
-  @apply min-h-screen bg-gray-50 flex items-center justify-center;
-}
-
-.not-found-content {
-  @apply text-center py-16;
-}
-
-.error-code {
-  @apply text-8xl font-bold text-primary mb-4;
-}
-
-.error-title {
-  @apply text-2xl font-bold text-gray-800 mb-4;
-}
-
-.error-message {
-  @apply text-gray-600 mb-8;
-}
-</style> 
+<script setup>
+import AppIcon from '../components/AppIcon.vue';
+</script>

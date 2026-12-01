@@ -11,6 +11,7 @@ export const useBlogStore = defineStore('blog', {
     loading: false,
     // 博客列表是否已加载
     isLoaded: false,
+    listFailed: false,
   }),
   
   getters: {
@@ -30,22 +31,26 @@ export const useBlogStore = defineStore('blog', {
     /**
      * 获取博客列表
      */
-    async fetchBlogs() {
-      if (this.isLoaded && this.blogs.length > 0) {
+    async fetchBlogs(refresh = false) {
+      if (this.loading || (this.isLoaded && !refresh)) {
         return this.blogs;
       }
       
       this.loading = true;
+      this.listFailed = false;
       try {
-        const response = await blogApi.getList();
-        if (response.data && response.data.code === 0) {
-          this.blogs = response.data.data || [];
-          this.isLoaded = true;
+        const { data } = await blogApi.getList();
+        if (data?.code !== 0) {
+          this.listFailed = true;
+          return this.blogs;
         }
+        this.blogs = data.data || [];
+        this.isLoaded = true;
         return this.blogs;
       } catch (error) {
+        this.listFailed = true;
         console.error('获取博客列表失败', error);
-        return [];
+        return this.blogs;
       } finally {
         this.loading = false;
       }
@@ -60,22 +65,15 @@ export const useBlogStore = defineStore('blog', {
         return this.blogDetails[blogId];
       }
       
-      this.loading = true;
-      try {
-        const response = await blogApi.getDetail(blogId);
-        if (response.data && response.data.code === 0 && response.data.data) {
-          const blog = response.data.data;
-          // 使用字符串ID作为键
-          this.blogDetails[String(blogId)] = blog;
-          return blog;
-        }
-        return null;
-      } catch (error) {
-        console.error('获取博客详情失败', error);
-        return null;
-      } finally {
-        this.loading = false;
-      }
+      const { data } = await blogApi.getDetail(blogId);
+      if (data?.code === 40400) return null;
+      if (data?.code !== 0) throw new Error('获取博客详情失败');
+
+      const blog = data.data;
+      if (blog?.id == null) return null;
+
+      this.blogDetails[String(blogId)] = blog;
+      return blog;
     },
     
     /**
@@ -134,4 +132,4 @@ export const useBlogStore = defineStore('blog', {
       }
     },
   },
-}); 
+});

@@ -1,81 +1,44 @@
 <template>
-  <div class="blog-card card">
-    <div class="blog-cover">
-      <img :src="blog.coverImg" :alt="blog.title" class="cover-img" referrerpolicy="no-referrer" />
-    </div>
-    <div class="blog-content">
-      <h3 class="blog-title">{{ blog.title }}</h3>
-      <p class="blog-summary">{{ summary }}</p>
-      <div class="blog-meta">
-        <div class="blog-time">{{ formattedTime }}</div>
-        <ThumbButton 
-          :blog-id="blog.id" 
-          :count="blog.thumbCount" 
-          :has-thumb="blog.hasThumb" 
+  <article class="story-card">
+    <RouterLink :to="{ name: 'BlogDetail', params: { id: blog.id } }" class="story-link">
+      <div class="story-cover" :class="{ 'cover-fallback': !showCover }">
+        <img
+          v-if="showCover"
+          :src="blog.coverImg"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          @error="failedCover = blog.coverImg"
         />
+        <span v-else class="cover-mark"><AppIcon name="book" /></span>
       </div>
+      <div class="story-copy">
+        <h3>{{ blog.title }}</h3>
+        <p v-if="blog.content">{{ truncateString(blog.content, 110) }}</p>
+      </div>
+    </RouterLink>
+    <div class="story-meta">
+      <time v-if="blog.createTime" :datetime="blog.createTime">
+        <AppIcon name="clock" /> {{ formatDate(blog.createTime, 'YYYY-MM-DD') }}
+      </time>
+      <ThumbButton :blog-id="blog.id" :count="blog.thumbCount" :has-thumb="userStore.isLoggedIn && Boolean(blog.hasThumb)" />
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import ThumbButton from './ThumbButton.vue';
+import { useUserStore } from '../stores/user';
 import { formatDate, truncateString } from '../utils';
 
 const props = defineProps({
-  blog: {
-    type: Object,
-    required: true
-  }
+  blog: { type: Object, required: true }
 });
 
-// 计算摘要信息（截取内容前100个字符）
-const summary = computed(() => {
-  return truncateString(props.blog.content, 100);
-});
-
-// 格式化时间
-const formattedTime = computed(() => {
-  return formatDate(props.blog.createTime);
-});
+const userStore = useUserStore();
+const failedCover = ref('');
+const showCover = computed(() => props.blog.coverImg && props.blog.coverImg !== failedCover.value);
 </script>
-
-<style scoped>
-.blog-card {
-  @apply flex flex-col h-full transition-transform duration-300 hover:-translate-y-1;
-}
-
-.blog-cover {
-  @apply w-full overflow-hidden;
-  height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #f3f4f6;
-}
-
-.cover-img {
-  @apply w-full h-full object-contain transition-transform duration-500 hover:scale-105;
-}
-
-.blog-content {
-  @apply flex flex-col flex-grow p-4;
-}
-
-.blog-title {
-  @apply text-lg font-semibold text-gray-800 mb-2 line-clamp-2;
-}
-
-.blog-summary {
-  @apply text-sm text-gray-600 mb-4 flex-grow line-clamp-3;
-}
-
-.blog-meta {
-  @apply flex justify-between items-center mt-2;
-}
-
-.blog-time {
-  @apply text-xs text-gray-500;
-}
-</style> 
