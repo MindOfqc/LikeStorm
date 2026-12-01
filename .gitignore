@@ -43,6 +43,7 @@ logs
 **/dist/
 /screenshots/
 /learning/
+/TESTING.md
 .env
 .env.*
 !.env.example

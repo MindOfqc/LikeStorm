@@ -168,7 +168,7 @@ Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestor
 | 管理员 | `GET /api/admin/overview`，仅管理员可访问 |
 | 对话室 | WebSocket `/api/ws/chat`，需要登录会话 |
 
-## 构建与测试
+## 构建
 
 后端打包（不运行测试）：
 
@@ -182,12 +182,9 @@ Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestor
 npm run build
 ```
 
-后端集成测试需要隔离的 MySQL 和 Redis；Pulsar 监听已禁用，点赞流程测试会模拟生产者。`addUser` 的 50,000 条用户测试仅在显式启用破坏性测试时运行。运行前请阅读 [TESTING.md](TESTING.md)。
-
 ## 项目文件
 
 - [本地配置模板](src/main/resources/application-local.example.yml)
 - [数据库建表脚本](sql/create_table.sql)
 - [旧数据库迁移脚本](sql/account_migration.sql)
 - [首页演示数据脚本](sql/seed_demo_data.sql)
-- [测试说明](TESTING.md)
