@@ -1,99 +1,108 @@
 # LikeStorm
 
-LikeStorm 是一个全栈博客发现与点赞社区示例，展示从账号注册、内容互动到实时交流的完整界面与服务端架构。
-
-项目使用 Spring Boot 3.4、Java 21、MyBatis-Plus、MySQL、Redis、Apache Pulsar，以及 Vue 3、Pinia 和 Vite。
+LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容浏览、QQ 邮箱账号、实时对话和管理员统计。
 
 ## 界面预览
 
-<div align="center">
-  <img src="screenshots/home.jpg" alt="LikeStorm 首页：文章发现与手绘插画" width="49%" />
-  <img src="screenshots/login.jpg" alt="LikeStorm 登录页：QQ 邮箱与密码登录" width="49%" />
-</div>
+<p align="center">
+  <img src="screenshots/home.jpg" alt="LikeStorm 首页首屏" width="100%" />
+</p>
+<p align="center"><sub>首页首屏：内容发现、热门排行和对话室入口。</sub></p>
 
-截图来自当前前端页面，展示首页和登录页的桌面端视觉。博客数据、账号功能和实时对话由后端及其依赖服务提供。
+<details>
+  <summary>查看登录页面</summary>
+  <p align="center">
+    <img src="screenshots/login.jpg" alt="QQ 邮箱和密码登录页面" width="100%" />
+  </p>
+</details>
 
-## 功能概览
+## 功能
 
-- **博客发现与点赞：**浏览博客列表和详情，按最新或热度查看内容；登录后可点赞或取消点赞。
-- **QQ 邮箱账号：**使用邮箱验证码注册，再用邮箱和密码登录；点击登录后会弹出图形滑块验证，发送注册验证码也需先完成验证。
-- **实时对话室：**登录用户可通过 WebSocket 交流并反馈使用问题；消息会保存到 MySQL 并广播给仍然登录的会话。
-- **管理员面板：**查看用户和对话统计、登录 IP、地点及时间；管理员账号使用特别头像装饰和标识。
-- **手绘多彩图标：**页面导航、内容卡片和功能入口使用与插画风格统一的彩色手绘 SVG 图标。
+- **博客发现与点赞：**浏览博客列表和详情，按发布时间或点赞热度查看内容；登录后可点赞或取消点赞。
+- **QQ 邮箱账号：**通过邮箱验证码注册，并使用邮箱和密码登录。点击登录后触发图形滑块验证；发送注册验证码前也需完成验证。
+- **实时对话室：**登录用户通过 WebSocket 交流和反馈问题；新消息写入 MySQL，并广播给仍有效的登录会话。
+- **管理员面板：**查看用户、登录和对话统计，以及近期登录 IP、地点和时间。公网 IP 地点由 ipwho.is 粗略查询；反向代理部署时应确认真实客户端 IP 已正确透传。管理员头像带有专属装饰和标识。
+- **手绘图标：**导航和功能入口使用彩色 SVG 图标，与页面插画保持一致的视觉风格。
 
-## 功能与架构
+## 技术栈
+
+- 后端：Java 21、Spring Boot 3.4.3、MyBatis-Plus
+- 前端：Vue 3、Pinia、Vue Router、Vite 6
+- 服务：MySQL、Redis、Apache Pulsar
+
+## 架构
+
+点赞操作先由 Redis Lua 脚本原子更新状态，再发送事件到 Pulsar；消费者批量更新 MySQL 中的博客计数和点赞记录。
+完整演示点赞持久化链路时，需要同时运行 MySQL、Redis 和 Pulsar。
 
 ```mermaid
 flowchart LR
-    Browser[Vue 3 页面] -->|/api| API[Spring Boot API]
-    API -->|博客与用户查询| MySQL[(MySQL)]
-    API -->|Lua 原子更新| Redis[(Redis)]
-    API -->|Redis Lua 成功后异步发送事件| Pulsar[Apache Pulsar]
-    Pulsar --> Consumer[批量消费者]
-    Consumer -->|事务写入| MySQL
-    Reconcile[Redis 与数据库对账任务] --> Redis
-    Reconcile --> MySQL
+    Web["Vue 3 前端"] -->|REST / WebSocket| API["Spring Boot"]
+    API -->|账号、博客、登录记录、聊天消息| DB[("MySQL")]
+    API -->|原子点赞状态与限流| Redis[("Redis")]
+    API -->|点赞事件| Pulsar["Apache Pulsar"]
+    Pulsar -->|批量消费| DB
 ```
 
-- 默认点赞实现通过 Redis Lua 脚本原子维护用户点赞状态，再异步发送点赞事件。
-- Pulsar 消费者按批次更新博客计数和点赞记录，并在数据库事务中持久化。
-- 对账任务检查 Redis 与数据库状态，处理 Redis 已有状态但数据库缺少记录的情况。
-- 项目还保留按时间片同步 Redis 数据的实现，以及 HeavyKeeper 热点识别和 Caffeine 缓存组件，便于对照不同方案。
-- 登录地点通过 ipwho.is 查询公网 IP，内网与本机地址单独标记，查询失败显示“未知”。反向代理部署时需正确配置可信代理，否则记录的是代理地址。
-
-默认点赞链路需要 MySQL、Redis 和 Pulsar 都可连接。Pulsar 未启动时，前端页面仍可加载，异步点赞持久化无法完整演示。
-
-## 本地运行
+## 快速开始
 
 ### 环境要求
 
 - JDK 21
-- Node.js 18 或更新版本
+- Node.js 18 或更高版本
 - MySQL、Redis、Apache Pulsar
+- 如需注册邮箱账号，准备 QQ 邮箱 SMTP 授权码
 
-默认连接地址为 MySQL `127.0.0.1:3306/thumb_db`、Redis `127.0.0.1:6379`（使用数据库 15）和 Pulsar `pulsar://127.0.0.1:6650`。数据库名与 `sql/create_table.sql` 创建的库一致；Redis 使用独立的 15 号库，便于隔离不同项目的数据。需要远程服务时，修改本地配置或对应的 `LIKESTORM_*` 环境变量。
+### 1. 初始化数据库
 
-QQ 邮件使用 SMTP 授权码。本机配置可在 `likestorm.mail.username` 和 `likestorm.mail.password` 中填写，也可用 `LIKESTORM_MAIL_USER` 和 `LIKESTORM_MAIL_PASSWORD` 环境变量覆盖。数据库、Redis 和 Pulsar 可分别用 `LIKESTORM_DB_*`、`LIKESTORM_REDIS_*` 和 `LIKESTORM_PULSAR_*` 环境变量覆盖。密码只保存在本地忽略文件或环境变量中，不要提交到版本库。
-
-首次部署可通过 `LIKESTORM_ADMIN_EMAIL` 和 `LIKESTORM_ADMIN_PASSWORD` 初始化管理员。已存在的邮箱不会被覆盖或自动提升权限。登录和发送邮箱验证码时会按操作弹出滑块验证；这用于基础交互校验，生产部署应结合更完善的风控措施。
-
-### 初始化数据库
+在项目根目录运行：
 
 ```powershell
-Get-Content sql/create_table.sql | mysql -h 127.0.0.1 -u root -p
+Get-Content -Raw sql/create_table.sql | mysql -h 127.0.0.1 -u root -p
 ```
 
-已有数据库需先备份，并在对应数据库中执行一次 `sql/account_migration.sql`。原有用户和博客数据会保留，旧用户需要重新注册邮箱账号。
+该脚本会创建 `thumb_db` 和所需数据表。已有数据库升级时，先备份，再对 `thumb_db` 执行一次迁移：
 
-在空库中创建一组演示用户和博客。请在同一个 MySQL 会话中执行，以便读取自动生成的 ID：
-
-```sql
-INSERT INTO `user` (`username`) VALUES ('demo-user');
-SET @demo_user_id = LAST_INSERT_ID();
-
-INSERT INTO `blog` (`userId`, `title`, `content`, `thumbCount`)
-VALUES (@demo_user_id, 'LikeStorm 本地演示', '用来验证博客列表、点赞和取消点赞流程。', 0);
-
-SELECT @demo_user_id AS user_id, LAST_INSERT_ID() AS blog_id;
+```powershell
+Get-Content -Raw sql/account_migration.sql | mysql -h 127.0.0.1 -u root -p thumb_db
 ```
 
-### 配置并启动后端
+迁移会保留现有用户和博客记录；原有用户需要重新注册邮箱账号。
+
+### 2. 配置服务
+
+复制本地配置模板：
 
 ```powershell
 Copy-Item src/main/resources/application-local.example.yml src/main/resources/application-local.yml
 ```
 
-编辑 `src/main/resources/application-local.yml`，填入本机 MySQL 用户名和密码，确认 Redis 与 Pulsar 地址，并在 `likestorm.mail.username`、`likestorm.mail.password` 中填写 QQ 邮箱和 SMTP 授权码；也可用对应的 `LIKESTORM_*` 环境变量设置。该本地配置已加入 `.gitignore`。
+根据本机服务修改 `application-local.yml`，或设置下表中的环境变量。默认连接信息如下：
+
+| 服务 | 默认值 | 主要配置 |
+| --- | --- | --- |
+| MySQL | `127.0.0.1:3306/thumb_db`，用户 `root` | `LIKESTORM_DB_URL`、`LIKESTORM_DB_USER`、`LIKESTORM_DB_PASSWORD` |
+| Redis | `127.0.0.1:6379`，数据库 15 | `LIKESTORM_REDIS_HOST`、`LIKESTORM_REDIS_PORT`、`LIKESTORM_REDIS_DATABASE`、`LIKESTORM_REDIS_PASSWORD` |
+| Pulsar | `pulsar://127.0.0.1:6650` | `LIKESTORM_PULSAR_SERVICE_URL` |
+| QQ 邮件 | `smtp.qq.com:465` | `LIKESTORM_MAIL_USER`、`LIKESTORM_MAIL_PASSWORD` |
+
+`LIKESTORM_MAIL_USER` 填写发件 QQ 邮箱，`LIKESTORM_MAIL_PASSWORD` 填写 SMTP 授权码。不要把邮箱授权码、数据库密码或管理员密码提交到 Git。
+
+可选地设置 `LIKESTORM_ADMIN_EMAIL` 和 `LIKESTORM_ADMIN_PASSWORD`，在首次启动时创建管理员。若该邮箱已存在，程序不会修改其角色或密码。
+
+### 3. 启动后端
+
+在项目根目录运行：
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-后端默认监听 `http://localhost:9199`。
+后端默认地址为 `http://localhost:9199`。
 
-### 启动前端
+### 4. 启动前端
 
-在另一个终端执行：
+在另一个终端运行：
 
 ```powershell
 cd likestorm-front
@@ -101,51 +110,54 @@ npm ci
 npm run dev
 ```
 
-打开 Vite 输出的地址，通常为 `http://localhost:5173`。开发服务器会将 `/api` 请求转发到后端 `9199` 端口。
+打开 Vite 显示的本地地址，默认是 `http://localhost:5173`。开发服务器会将 `/api` 和 WebSocket 请求转发到后端。
 
-### 演示流程
+<details>
+  <summary>可选：插入一篇本地演示博客</summary>
 
-1. 确认数据库中已有演示用户和博客记录，并且 MySQL、Redis、Pulsar 均已启动。
-2. 使用 QQ 邮箱注册，然后使用邮箱和密码登录。
-3. 在博客卡片或详情页点击点赞，再次点击可取消点赞。
-4. 刷新页面，检查点赞状态和博客计数。
+点赞演示需要至少一篇博客。下列 SQL 会创建一个博客作者和一篇演示内容；要执行点赞操作，请另外注册并登录邮箱账号。
 
-## API 摘要
+```sql
+INSERT INTO `user` (`username`) VALUES ('demo-user');
+SET @demo_user_id = LAST_INSERT_ID();
 
-后端 API 前缀为 `/api`。
+INSERT INTO `blog` (`userId`, `title`, `content`, `thumbCount`)
+VALUES (@demo_user_id, 'LikeStorm 本地演示', '用于体验博客浏览、点赞和取消点赞。', 0);
+```
+</details>
 
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| `GET` | `/api/user/captcha` | 获取滑块验证图 |
-| `POST` | `/api/user/captcha` | 验证滑块位置 |
-| `POST` | `/api/user/send-code` | 发送注册验证码 |
-| `POST` | `/api/user/register` | 注册 QQ 邮箱账号 |
-| `POST` | `/api/user/login` | 使用邮箱和密码登录 |
-| `POST` | `/api/user/logout` | 退出当前会话 |
-| `GET` | `/api/admin/overview` | 管理员统计和登录记录 |
-| `GET` | `/api/user/get/login` | 获取当前会话用户 |
-| `GET` | `/api/blog/list` | 获取博客列表和当前用户的点赞状态 |
-| `GET` | `/api/blog/get?blogId={id}` | 获取博客详情 |
-| `POST` | `/api/thumb/do` | 点赞，JSON 请求体为 `{"blogId": 123}` |
-| `POST` | `/api/thumb/undo` | 取消点赞，JSON 请求体为 `{"blogId": 123}` |
+## API 速览
 
-对话室使用需登录会话的 WebSocket 端点 `/api/ws/chat`；普通用户不能访问管理员统计接口。
+后端 HTTP 路径统一以 `/api` 开头。
+
+| 功能 | 主要接口 |
+| --- | --- |
+| 注册与验证 | `GET/POST /api/user/captcha`、`POST /api/user/send-code`、`POST /api/user/register` |
+| 登录与会话 | `POST /api/user/login`、`POST /api/user/logout`、`GET /api/user/get/login` |
+| 博客 | `GET /api/blog/list`、`GET /api/blog/get?blogId={id}` |
+| 点赞 | `POST /api/thumb/do`、`POST /api/thumb/undo` |
+| 管理员 | `GET /api/admin/overview`，仅管理员可访问 |
+| 对话室 | WebSocket `/api/ws/chat`，需要登录会话 |
 
 ## 构建与测试
 
-```powershell
-# 在项目根目录
-.\mvnw.cmd -DskipTests package
+后端打包（不运行测试）：
 
-# 在 likestorm-front 目录
-npm ci
+```powershell
+.\mvnw.cmd -DskipTests package
+```
+
+前端构建（在 `likestorm-front` 目录运行）：
+
+```powershell
 npm run build
 ```
 
-集成测试会连接配置的服务；其中部分测试会写入 50,000 条用户记录。运行前请先阅读 [TESTING.md](TESTING.md)，并使用可丢弃的开发数据库。
+后端集成测试需要隔离的 MySQL、Redis 和 Pulsar 环境；现有 `addUser` 测试会写入 50,000 条用户记录。运行前请阅读 [TESTING.md](TESTING.md)。
 
-## 相关文档
+## 项目文件
 
-- [Spring Boot](https://spring.io/projects/spring-boot)
-- [Redis 文档](https://redis.io/docs/latest/)
-- [Apache Pulsar 架构概览](https://pulsar.apache.org/docs/concepts-architecture-overview/)
+- [本地配置模板](src/main/resources/application-local.example.yml)
+- [数据库建表脚本](sql/create_table.sql)
+- [旧数据库迁移脚本](sql/account_migration.sql)
+- [测试说明](TESTING.md)
