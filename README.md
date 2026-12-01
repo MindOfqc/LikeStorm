@@ -5,9 +5,10 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 ## 界面预览
 
 <p align="center">
-  <img src="screenshots/home.jpg" alt="LikeStorm 首页首屏" width="100%" />
+  <img src="screenshots/home.jpg" alt="LikeStorm 首页完整页面" width="100%" />
 </p>
-<p align="center"><sub>首页首屏：内容发现、热门排行和对话室入口。</sub></p>
+<p align="center"><sub>首页完整页面：主视觉、社区概览、文章广场、热门排行与页脚。</sub></p>
+<p align="center"><sub>文章与排行由后端提供；本地若显示“文章加载失败”，请先启动后端并确认 MySQL 可连接。</sub></p>
 
 <details>
   <summary>查看登录页面</summary>
@@ -24,25 +25,50 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 - **管理员面板：**查看用户、登录和对话统计，以及近期登录 IP、地点和时间。公网 IP 地点由 ipwho.is 粗略查询；反向代理部署时应确认真实客户端 IP 已正确透传。管理员头像带有专属装饰和标识。
 - **手绘图标：**导航和功能入口使用彩色 SVG 图标，与页面插画保持一致的视觉风格。
 
-## 技术栈
+## 技术栈与职责
 
-- 后端：Java 21、Spring Boot 3.4.3、MyBatis-Plus
-- 前端：Vue 3、Pinia、Vue Router、Vite 6
-- 服务：MySQL、Redis、Apache Pulsar
+| 部分 | 技术 | 在 LikeStorm 中负责什么 |
+| --- | --- | --- |
+| 前端 | Vue 3、Pinia、Vue Router、Vite 6 | Vue 组件构成发现、登录、对话室和管理页面；Pinia 保存前端用户状态；Vue Router 管理页面切换；Vite 提供开发服务并代理 API 与 WebSocket。 |
+| 应用服务 | Java 21、Spring Boot 3.4.3 | 提供以 `/api` 开头的 HTTP 接口和 `/api/ws/chat` 实时连接，处理账号、登录、博客、点赞、对话与管理员权限。 |
+| 数据访问 | MySQL、MyBatis-Plus | 保存用户、博客、点赞、登录记录和聊天消息等需要长期保留的数据；MyBatis-Plus 承担 Java 对象与数据库操作的映射。 |
+| 会话与即时状态 | Redis、Spring Session | 保存登录会话和需要快速读写的状态；点赞服务通过 Lua 脚本原子维护用户点赞状态，并使用 Redis 做认证请求限流。 |
+| 异步消息 | Apache Pulsar | 接收点赞事件，让用户请求和点赞记录、博客计数的批量落库解耦；消费者按批次更新 MySQL。 |
+| 外部服务 | QQ 邮箱 SMTP、ipwho.is | QQ 邮箱发送注册验证码；ipwho.is 根据公网 IP 查询粗略地点，用于管理员查看登录记录。 |
 
-## 架构
+## 架构与请求链路
 
-点赞操作先由 Redis Lua 脚本原子更新状态，再发送事件到 Pulsar；消费者批量更新 MySQL 中的博客计数和点赞记录。
-完整演示点赞持久化链路时，需要同时运行 MySQL、Redis 和 Pulsar。
+LikeStorm 是单体 Spring Boot 应用配合 Vue 单页前端。HTTP 接口、WebSocket、数据访问和后台消息消费者都由后端项目提供；MySQL 保存业务记录，Redis 管理会话及高频状态，Pulsar 专门传递点赞事件。
 
 ```mermaid
 flowchart LR
-    Web["Vue 3 前端"] -->|REST / WebSocket| API["Spring Boot"]
-    API -->|账号、博客、登录记录、聊天消息| DB[("MySQL")]
-    API -->|原子点赞状态与限流| Redis[("Redis")]
-    API -->|点赞事件| Pulsar["Apache Pulsar"]
-    Pulsar -->|批量消费| DB
+    Browser["浏览器<br/>Vue 3 · Pinia · Vue Router"]
+    App["Spring Boot 3.4.3<br/>REST API · WebSocket · 权限校验"]
+    Session[("Redis<br/>登录会话 · 原子点赞状态 · 限流")]
+    DB[("MySQL<br/>用户 · 博客 · 点赞 · 登录 · 聊天")]
+    Queue["Apache Pulsar<br/>点赞事件"]
+    Consumer["点赞批量消费者"]
+    Mail["QQ 邮箱 SMTP"]
+    Geo["ipwho.is"]
+
+    Browser -->|HTTP /api| App
+    Browser <-->|WebSocket /api/ws/chat| App
+    App <--> Session
+    App -->|账号、博客、聊天、登录记录| DB
+    App -->|发布点赞事件| Queue
+    Queue --> Consumer
+    Consumer -->|事务批量写入点赞与计数| DB
+    App -->|发送注册验证码| Mail
+    App -->|公网 IP 地点查询| Geo
 ```
+
+### 点赞如何保存
+
+用户登录后发起点赞，后端先校验会话，再通过 Redis Lua 脚本原子更新点赞状态，避免重复点击造成状态错乱。点赞事件随后异步发送到 Pulsar；消费者批量写入 MySQL 的点赞记录并更新博客计数。消息发送失败时，服务会回滚 Redis 中本次状态。要运行这条完整链路，需要 MySQL、Redis 和 Pulsar 均可用。
+
+### 登录、对话与管理数据
+
+注册验证码由 QQ 邮箱 SMTP 发送，登录使用邮箱和密码；用户点击登录后才会触发滑块验证。Spring Session 将登录会话保存在 Redis，供 HTTP 接口和 WebSocket 握手共享。对话室只接受已登录会话，新消息写入 MySQL 后再发送给当前有效的连接。管理员接口按权限返回统计数据和登录记录；公网 IP 地点是第三方查询结果，可能不精确，部署在反向代理后还需正确透传客户端 IP。
 
 ## 快速开始
 
@@ -112,19 +138,13 @@ npm run dev
 
 打开 Vite 显示的本地地址，默认是 `http://localhost:5173`。开发服务器会将 `/api` 和 WebSocket 请求转发到后端。
 
-<details>
-  <summary>可选：插入一篇本地演示博客</summary>
+初始化表结构后，可向当前配置的 LikeStorm 数据库导入首页演示内容：
 
-点赞演示需要至少一篇博客。下列 SQL 会创建一个博客作者和一篇演示内容；要执行点赞操作，请另外注册并登录邮箱账号。
-
-```sql
-INSERT INTO `user` (`username`) VALUES ('demo-user');
-SET @demo_user_id = LAST_INSERT_ID();
-
-INSERT INTO `blog` (`userId`, `title`, `content`, `thumbCount`)
-VALUES (@demo_user_id, 'LikeStorm 本地演示', '用于体验博客浏览、点赞和取消点赞。', 0);
+```powershell
+Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestorm_dev
 ```
-</details>
+
+将 `likestorm_dev` 替换为 `application-local.yml` 中实际配置的数据库名。该脚本可重复执行，会补充 5 篇示例文章、热门榜点赞记录和标记为 `likestorm-demo-*` 的演示账号；演示账号没有邮箱和密码，不能用于登录。已有业务记录不会被删除。
 
 ## API 速览
 
