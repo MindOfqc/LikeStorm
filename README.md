@@ -1,14 +1,25 @@
 # LikeStorm
 
-LikeStorm 是一个全栈点赞系统示例，用来展示 Redis 原子点赞状态、Pulsar 异步消息和 MySQL 批量持久化之间的协作。
+LikeStorm 是一个全栈博客发现与点赞社区示例，展示从账号注册、内容互动到实时交流的完整界面与服务端架构。
 
 项目使用 Spring Boot 3.4、Java 21、MyBatis-Plus、MySQL、Redis、Apache Pulsar，以及 Vue 3、Pinia 和 Vite。
 
 ## 界面预览
 
-![LikeStorm 登录页面](screenshots/login.jpg)
+<div align="center">
+  <img src="screenshots/home.jpg" alt="LikeStorm 首页：文章发现与手绘插画" width="49%" />
+  <img src="screenshots/login.jpg" alt="LikeStorm 登录页：QQ 邮箱与密码登录" width="49%" />
+</div>
 
-截图来自项目实际运行的 Vue 登录页。截图时后端服务未连通，因此它证明前端页面可以渲染，不代表登录和点赞 API 已完成端到端验证。
+截图来自当前前端页面，展示首页和登录页的桌面端视觉。博客数据、账号功能和实时对话由后端及其依赖服务提供。
+
+## 功能概览
+
+- **博客发现与点赞：**浏览博客列表和详情，按最新或热度查看内容；登录后可点赞或取消点赞。
+- **QQ 邮箱账号：**使用邮箱验证码注册，再用邮箱和密码登录；点击登录后会弹出图形滑块验证，发送注册验证码也需先完成验证。
+- **实时对话室：**登录用户可通过 WebSocket 交流并反馈使用问题；消息会保存到 MySQL 并广播给仍然登录的会话。
+- **管理员面板：**查看用户和对话统计、登录 IP、地点及时间；管理员账号使用特别头像装饰和标识。
+- **手绘多彩图标：**页面导航、内容卡片和功能入口使用与插画风格统一的彩色手绘 SVG 图标。
 
 ## 功能与架构
 
@@ -28,7 +39,6 @@ flowchart LR
 - Pulsar 消费者按批次更新博客计数和点赞记录，并在数据库事务中持久化。
 - 对账任务检查 Redis 与数据库状态，处理 Redis 已有状态但数据库缺少记录的情况。
 - 项目还保留按时间片同步 Redis 数据的实现，以及 HeavyKeeper 热点识别和 Caffeine 缓存组件，便于对照不同方案。
-- 前端提供博客列表、博客详情、QQ 邮箱注册、账号密码登录、点赞、对话室和管理员面板。
 - 登录地点通过 ipwho.is 查询公网 IP，内网与本机地址单独标记，查询失败显示“未知”。反向代理部署时需正确配置可信代理，否则记录的是代理地址。
 
 默认点赞链路需要 MySQL、Redis 和 Pulsar 都可连接。Pulsar 未启动时，前端页面仍可加载，异步点赞持久化无法完整演示。
@@ -41,11 +51,11 @@ flowchart LR
 - Node.js 18 或更新版本
 - MySQL、Redis、Apache Pulsar
 
-默认连接地址为 MySQL `127.0.0.1:3306`、Redis `127.0.0.1:6379` 和 Pulsar `pulsar://127.0.0.1:6650`。需要远程服务时，修改本地配置中的地址。
+默认连接地址为 MySQL `127.0.0.1:3306/thumb_db`、Redis `127.0.0.1:6379`（使用数据库 15）和 Pulsar `pulsar://127.0.0.1:6650`。数据库名与 `sql/create_table.sql` 创建的库一致；Redis 使用独立的 15 号库，便于隔离不同项目的数据。需要远程服务时，修改本地配置或对应的 `LIKESTORM_*` 环境变量。
 
-QQ 邮件使用 SMTP 授权码。通过环境变量 `LIKESTORM_MAIL_USER` 和 `LIKESTORM_MAIL_PASSWORD` 设置发件账号与授权码。密码不应提交到版本库。
+QQ 邮件使用 SMTP 授权码。本机配置可在 `likestorm.mail.username` 和 `likestorm.mail.password` 中填写，也可用 `LIKESTORM_MAIL_USER` 和 `LIKESTORM_MAIL_PASSWORD` 环境变量覆盖。数据库、Redis 和 Pulsar 可分别用 `LIKESTORM_DB_*`、`LIKESTORM_REDIS_*` 和 `LIKESTORM_PULSAR_*` 环境变量覆盖。密码只保存在本地忽略文件或环境变量中，不要提交到版本库。
 
-首次部署可通过 `LIKESTORM_ADMIN_EMAIL` 和 `LIKESTORM_ADMIN_PASSWORD` 初始化管理员。已存在的邮箱不会被覆盖或自动提升权限。滑块验证用于基础交互校验，生产部署应结合更完善的风控措施。
+首次部署可通过 `LIKESTORM_ADMIN_EMAIL` 和 `LIKESTORM_ADMIN_PASSWORD` 初始化管理员。已存在的邮箱不会被覆盖或自动提升权限。登录和发送邮箱验证码时会按操作弹出滑块验证；这用于基础交互校验，生产部署应结合更完善的风控措施。
 
 ### 初始化数据库
 
@@ -73,7 +83,7 @@ SELECT @demo_user_id AS user_id, LAST_INSERT_ID() AS blog_id;
 Copy-Item src/main/resources/application-local.example.yml src/main/resources/application-local.yml
 ```
 
-编辑 `src/main/resources/application-local.yml`，填入本机 MySQL 用户名和密码，并确认 Redis 与 Pulsar 地址。该本地配置已加入 `.gitignore`。
+编辑 `src/main/resources/application-local.yml`，填入本机 MySQL 用户名和密码，确认 Redis 与 Pulsar 地址，并在 `likestorm.mail.username`、`likestorm.mail.password` 中填写 QQ 邮箱和 SMTP 授权码；也可用对应的 `LIKESTORM_*` 环境变量设置。该本地配置已加入 `.gitignore`。
 
 ```powershell
 .\mvnw.cmd spring-boot:run
@@ -118,6 +128,8 @@ npm run dev
 | `GET` | `/api/blog/get?blogId={id}` | 获取博客详情 |
 | `POST` | `/api/thumb/do` | 点赞，JSON 请求体为 `{"blogId": 123}` |
 | `POST` | `/api/thumb/undo` | 取消点赞，JSON 请求体为 `{"blogId": 123}` |
+
+对话室使用需登录会话的 WebSocket 端点 `/api/ws/chat`；普通用户不能访问管理员统计接口。
 
 ## 构建与测试
 
