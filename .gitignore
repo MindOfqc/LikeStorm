@@ -42,6 +42,7 @@ logs
 **/node_modules/
 **/dist/
 /screenshots/
+/learning/
 .env
 .env.*
 !.env.example
