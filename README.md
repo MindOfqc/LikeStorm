@@ -2,10 +2,12 @@
 
 LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容浏览、QQ 邮箱账号、实时对话和管理员统计。
 
+完整源码学习路线见 [LikeStorm 项目学习文档（10 章）](learning/README.md)。
+
 ## 界面预览
 
 <p align="center">
-  <img src="readme-assets/home.jpg" alt="LikeStorm 首页完整页面" width="100%" />
+  <img src="readme-assets/home-full-2026-12-01.jpg" alt="LikeStorm 当前首页完整页面" width="100%" />
 </p>
 <p align="center"><sub>首页完整页面：主视觉、社区概览、文章广场、热门排行与页脚。</sub></p>
 <p align="center"><sub>文章与排行由后端提供；本地若显示“文章加载失败”，请先启动后端并确认 MySQL 可连接。</sub></p>
@@ -13,7 +15,7 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 <details>
   <summary>查看登录页面</summary>
   <p align="center">
-    <img src="readme-assets/login.jpg" alt="QQ 邮箱和密码登录页面" width="100%" />
+    <img src="readme-assets/login-full-2026-12-01.jpg" alt="LikeStorm 当前登录页面完整截图" width="100%" />
   </p>
 </details>
 
@@ -22,7 +24,7 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 - **博客发现与点赞：**浏览博客列表和详情，按发布时间或点赞热度查看内容；登录后可点赞或取消点赞。
 - **QQ 邮箱账号：**通过邮箱验证码注册，并使用邮箱和密码登录。点击登录后触发图形滑块验证；发送注册验证码前也需完成验证。
 - **实时对话室：**登录用户通过 WebSocket 交流和反馈问题；新消息写入 MySQL，并广播给仍有效的登录会话。
-- **管理员面板：**查看用户、登录和对话统计，以及近期登录 IP、地点和时间。公网 IP 地点由 ipwho.is 粗略查询；反向代理部署时应确认真实客户端 IP 已正确透传。管理员头像带有专属装饰和标识。
+- **管理员面板：**查看用户数、累计与当日登录、独立 IP、对话消息，以及近 14 天登录和对话趋势、登录地点分布和最近 100 条登录记录。公网 IP 地点由 ipwho.is 粗略查询；本机和内网地址会标记网络类型。只有在可信反向代理会覆盖转发头时，才设置 `LIKESTORM_FORWARD_HEADERS_STRATEGY=framework`；默认不信任转发头。
 - **手绘图标：**导航和功能入口使用彩色 SVG 图标，与页面插画保持一致的视觉风格。
 
 ## 技术栈与职责
@@ -68,7 +70,18 @@ flowchart LR
 
 ### 登录、对话与管理数据
 
-注册验证码由 QQ 邮箱 SMTP 发送，登录使用邮箱和密码；用户点击登录后才会触发滑块验证。Spring Session 将登录会话保存在 Redis，供 HTTP 接口和 WebSocket 握手共享。对话室只接受已登录会话，新消息写入 MySQL 后再发送给当前有效的连接。管理员接口按权限返回统计数据和登录记录；公网 IP 地点是第三方查询结果，可能不精确，部署在反向代理后还需正确透传客户端 IP。
+注册验证码由 QQ 邮箱 SMTP 发送，登录使用邮箱和密码；用户点击登录后才会触发滑块验证。Spring Session 将登录会话保存在 Redis，供 HTTP 接口和 WebSocket 握手共享。对话室只接受已登录会话，新消息写入 MySQL 后再发送给当前有效的连接。管理员接口按权限返回统计数据和登录记录；公网 IP 地点是第三方查询结果，通常只能定位到国家、省市或城市，不能定位街道。部署在反向代理后，需要由可信代理覆盖客户端传入的转发头，并设置 `LIKESTORM_FORWARD_HEADERS_STRATEGY=framework`。
+
+## 仓库结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `likestorm-front/` | Vue 3 单页前端、路由、状态管理和页面样式。 |
+| `src/main/java/` | Spring Boot 控制器、业务服务、WebSocket、Pulsar 消费者和定时任务。 |
+| `src/main/resources/mapper/` | MyBatis-Plus 使用的 SQL 映射文件及运行配置。 |
+| `sql/` | 建表、旧库迁移和首页演示数据脚本。 |
+| `readme-assets/` | README 引用的完整页面截图；本地临时截图目录 `screenshots/` 不纳入版本控制。 |
+| `learning/` | 按实际调用链组织的 10 章源码学习路线。 |
 
 ## 快速开始
 
@@ -180,4 +193,6 @@ npm run build
 - [本地配置模板](src/main/resources/application-local.example.yml)
 - [数据库建表脚本](sql/create_table.sql)
 - [旧数据库迁移脚本](sql/account_migration.sql)
+- [首页演示数据脚本](sql/seed_demo_data.sql)
 - [测试说明](TESTING.md)
+- [10 章源码学习路线](learning/README.md)
