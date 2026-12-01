@@ -10,7 +10,7 @@ Build the Spring Boot application without running integration tests:
 
 The application context test connects to the configured MySQL, Redis, and Pulsar services. Run it only with isolated development services and data.
 
-The remaining tests in `ThumbBackendApplicationTests` have persistent side effects. `addUser` inserts 50,000 users. `testLoginAndExportSessionToCsv` appends session IDs to `session_output.csv`. Inspect the test and select a disposable database before running either method.
+The `addUser` test inserts 50,000 users. Inspect the test and select a disposable database before running it.
 
 ## Frontend
 

@@ -28,7 +28,8 @@ flowchart LR
 - Pulsar 消费者按批次更新博客计数和点赞记录，并在数据库事务中持久化。
 - 对账任务检查 Redis 与数据库状态，处理 Redis 已有状态但数据库缺少记录的情况。
 - 项目还保留按时间片同步 Redis 数据的实现，以及 HeavyKeeper 热点识别和 Caffeine 缓存组件，便于对照不同方案。
-- 前端提供博客列表、博客详情、登录状态和点赞/取消点赞交互。
+- 前端提供博客列表、博客详情、QQ 邮箱注册、账号密码登录、点赞、对话室和管理员面板。
+- 登录地点通过 ipwho.is 查询公网 IP，内网与本机地址单独标记，查询失败显示“未知”。反向代理部署时需正确配置可信代理，否则记录的是代理地址。
 
 默认点赞链路需要 MySQL、Redis 和 Pulsar 都可连接。Pulsar 未启动时，前端页面仍可加载，异步点赞持久化无法完整演示。
 
@@ -42,11 +43,17 @@ flowchart LR
 
 默认连接地址为 MySQL `127.0.0.1:3306`、Redis `127.0.0.1:6379` 和 Pulsar `pulsar://127.0.0.1:6650`。需要远程服务时，修改本地配置中的地址。
 
+QQ 邮件使用 SMTP 授权码。通过环境变量 `LIKESTORM_MAIL_USER` 和 `LIKESTORM_MAIL_PASSWORD` 设置发件账号与授权码。密码不应提交到版本库。
+
+首次部署可通过 `LIKESTORM_ADMIN_EMAIL` 和 `LIKESTORM_ADMIN_PASSWORD` 初始化管理员。已存在的邮箱不会被覆盖或自动提升权限。滑块验证用于基础交互校验，生产部署应结合更完善的风控措施。
+
 ### 初始化数据库
 
 ```powershell
 Get-Content sql/create_table.sql | mysql -h 127.0.0.1 -u root -p
 ```
+
+已有数据库需先备份，并在对应数据库中执行一次 `sql/account_migration.sql`。原有用户和博客数据会保留，旧用户需要重新注册邮箱账号。
 
 在空库中创建一组演示用户和博客。请在同一个 MySQL 会话中执行，以便读取自动生成的 ID：
 
@@ -89,11 +96,9 @@ npm run dev
 ### 演示流程
 
 1. 确认数据库中已有演示用户和博客记录，并且 MySQL、Redis、Pulsar 均已启动。
-2. 在首页点击“登录”，使用初始化 SQL 输出的 `user_id` 登录。
+2. 使用 QQ 邮箱注册，然后使用邮箱和密码登录。
 3. 在博客卡片或详情页点击点赞，再次点击可取消点赞。
 4. 刷新页面，检查点赞状态和博客计数。
-
-此项目的登录接口是用于本地演示的会话入口，没有密码校验或生产级身份认证，不应直接暴露到公网。
 
 ## API 摘要
 
@@ -101,7 +106,13 @@ npm run dev
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/api/user/login?userId={id}` | 使用现有用户 ID 建立演示会话 |
+| `GET` | `/api/user/captcha` | 获取滑块验证图 |
+| `POST` | `/api/user/captcha` | 验证滑块位置 |
+| `POST` | `/api/user/send-code` | 发送注册验证码 |
+| `POST` | `/api/user/register` | 注册 QQ 邮箱账号 |
+| `POST` | `/api/user/login` | 使用邮箱和密码登录 |
+| `POST` | `/api/user/logout` | 退出当前会话 |
+| `GET` | `/api/admin/overview` | 管理员统计和登录记录 |
 | `GET` | `/api/user/get/login` | 获取当前会话用户 |
 | `GET` | `/api/blog/list` | 获取博客列表和当前用户的点赞状态 |
 | `GET` | `/api/blog/get?blogId={id}` | 获取博客详情 |
@@ -119,7 +130,7 @@ npm ci
 npm run build
 ```
 
-集成测试会连接配置的服务；其中部分测试会写入 50,000 条用户记录或追加 `session_output.csv`。运行前请先阅读 [TESTING.md](TESTING.md)，并使用可丢弃的开发数据库。
+集成测试会连接配置的服务；其中部分测试会写入 50,000 条用户记录。运行前请先阅读 [TESTING.md](TESTING.md)，并使用可丢弃的开发数据库。
 
 ## 相关文档
 
