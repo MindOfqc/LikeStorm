@@ -341,7 +341,8 @@ button:not(:disabled) { cursor: pointer; }
 .thumb-button .app-icon { width: 17px; height: 17px; }
 .thumb-button:disabled { color: var(--muted); }
 .thumb-button.thumbed { border-color: var(--ink); background: var(--peach); color: var(--ink); }
-.thumb-button.thumbed .app-icon { fill: var(--coral); animation: thumb-pop .3s ease-out; }
+.thumb-button.thumbed .app-icon { animation: thumb-pop .3s ease-out; }
+.thumb-button.thumbed .thumb-fill { fill: var(--coral); }
 .thumb-button:hover:not(:disabled) { border-color: var(--ink); background: var(--yellow); }
 .thumb-count { font-variant-numeric: tabular-nums; }
 @keyframes thumb-pop { 50% { transform: rotate(-10deg) scale(1.2); } }

@@ -21,8 +21,8 @@
         >
           <AppIcon name="flame" /> 热门排行
         </RouterLink>
-        <RouterLink to="/chat" :class="{ 'nav-active': route.name === 'Chat' }">对话室</RouterLink>
-        <RouterLink v-if="userStore.currentUser?.role === 'ADMIN'" to="/admin" :class="{ 'nav-active': route.name === 'Admin' }">管理面板</RouterLink>
+        <RouterLink to="/chat" :class="{ 'nav-active': route.name === 'Chat' }"><AppIcon name="chat" /> 对话室</RouterLink>
+        <RouterLink v-if="userStore.currentUser?.role === 'ADMIN'" to="/admin" :class="{ 'nav-active': route.name === 'Admin' }"><AppIcon name="dashboard" /> 管理面板</RouterLink>
       </nav>
 
       <LoginBadge />
