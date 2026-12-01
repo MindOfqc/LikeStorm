@@ -182,7 +182,7 @@ Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestor
 npm run build
 ```
 
-后端集成测试需要隔离的 MySQL、Redis 和 Pulsar 环境；现有 `addUser` 测试会写入 50,000 条用户记录。运行前请阅读 [TESTING.md](TESTING.md)。
+后端集成测试需要隔离的 MySQL 和 Redis；Pulsar 监听已禁用，点赞流程测试会模拟生产者。`addUser` 的 50,000 条用户测试仅在显式启用破坏性测试时运行。运行前请阅读 [TESTING.md](TESTING.md)。
 
 ## 项目文件
 
