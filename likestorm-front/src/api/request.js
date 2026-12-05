@@ -79,4 +79,10 @@ export const post = (url, data = {}) => {
   });
 };
 
+export const put = (url, data = {}) => request({
+  method: 'put',
+  url,
+  data,
+});
+
 export default request;

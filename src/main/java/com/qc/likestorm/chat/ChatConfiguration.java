@@ -56,7 +56,11 @@ public class ChatConfiguration implements WebSocketConfigurer {
                 String content = message.getPayload().trim();
                 if (content.isEmpty() || content.length() > 1000) return;
                 db.update("INSERT INTO chat_message (userId, content) VALUES (?, ?)", user.getId(), content);
-                String payload = json.writeValueAsString(Map.of("username", user.getUsername(), "role", user.getRole(), "content", content));
+                String payload = json.writeValueAsString(Map.of(
+                        "username", user.getUsername(),
+                        "avatar", user.getAvatar() == null ? "" : user.getAvatar(),
+                        "role", user.getRole(),
+                        "content", content));
                 for (WebSocketSession target : sessions) {
                     try {
                         synchronized (target) {

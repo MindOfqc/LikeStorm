@@ -53,6 +53,16 @@ export const useUserStore = defineStore('user', {
         return false;
       }
     },
+
+    async updateProfile(profile) {
+      const response = await userApi.updateProfile(profile);
+      if (response.data?.code === 0 && response.data.data) {
+        this.currentUser = response.data.data;
+        this.isLoggedIn = true;
+        return this.currentUser;
+      }
+      throw new Error(response.data?.message || '资料保存失败');
+    },
     
     /**
      * 清除用户信息（登出）

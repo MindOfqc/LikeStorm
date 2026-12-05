@@ -22,6 +22,7 @@ LikeStorm 是一个以博客点赞为核心的全栈社区示例，包含内容�
 - **博客发现与点赞：**浏览博客列表和详情，按发布时间或点赞热度查看内容；登录后可点赞或取消点赞。
 - **QQ 邮箱账号：**通过邮箱验证码注册，并使用邮箱和密码登录。点击登录后触发图形滑块验证；发送注册验证码前也需完成验证。
 - **实时对话室：**登录用户通过 WebSocket 交流和反馈问题；新消息写入 MySQL，并广播给仍有效的登录会话。
+- **个人资料：**登录后可修改昵称、个人签名并上传头像；头像会在浏览器中裁切压缩，保存后同步到导航和对话室。
 - **管理员面板：**查看用户数、累计与当日登录、独立 IP、对话消息，以及近 14 天登录和对话趋势、登录地点分布和最近 100 条登录记录。公网 IP 地点由 ipwho.is 粗略查询；本机和内网地址会标记网络类型。只有在可信反向代理会覆盖转发头时，才设置 `LIKESTORM_FORWARD_HEADERS_STRATEGY=framework`；默认不信任转发头。
 
 ## 技术栈与职责
@@ -155,6 +156,14 @@ Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestor
 
 将 `likestorm_dev` 替换为 `application-local.yml` 中实际配置的数据库名。该脚本可重复执行，会补充 5 篇示例文章、热门榜点赞记录和标记为 `likestorm-demo-*` 的演示账号；演示账号没有邮箱和密码，不能用于登录。已有业务记录不会被删除。
 
+旧数据库启用个人资料字段时，在项目数据库中运行一次迁移：
+
+```powershell
+Get-Content -Raw sql/profile_migration.sql | mysql -h 127.0.0.1 -u root -p likestorm_dev
+```
+
+将数据库名替换为当前配置值。新建数据库已在 `sql/create_table.sql` 中包含这些字段。
+
 ## API 速览
 
 后端 HTTP 路径统一以 `/api` 开头。
@@ -163,6 +172,7 @@ Get-Content -Raw sql/seed_demo_data.sql | mysql -h 127.0.0.1 -u root -p likestor
 | --- | --- |
 | 注册与验证 | `GET/POST /api/user/captcha`、`POST /api/user/send-code`、`POST /api/user/register` |
 | 登录与会话 | `POST /api/user/login`、`POST /api/user/logout`、`GET /api/user/get/login` |
+| 个人资料 | `PUT /api/user/profile`，需要登录会话 |
 | 博客 | `GET /api/blog/list`、`GET /api/blog/get?blogId={id}` |
 | 点赞 | `POST /api/thumb/do`、`POST /api/thumb/undo` |
 | 管理员 | `GET /api/admin/overview`，仅管理员可访问 |
@@ -187,4 +197,5 @@ npm run build
 - [本地配置模板](src/main/resources/application-local.example.yml)
 - [数据库建表脚本](sql/create_table.sql)
 - [旧数据库迁移脚本](sql/account_migration.sql)
+- [个人资料字段迁移脚本](sql/profile_migration.sql)
 - [首页演示数据脚本](sql/seed_demo_data.sql)

@@ -1,4 +1,4 @@
-import { get, post } from './request';
+import { get, post, put } from './request';
 
 /**
  * 博客相关API
@@ -99,5 +99,17 @@ export const userApi = {
         console.error('获取当前用户API错误：', error);
         throw error;
       });
+  },
+  updateProfile(profile) {
+    return put('/user/profile', profile);
+  },
+};
+
+/**
+ * 对话室相关 API
+ */
+export const chatApi = {
+  getHistory() {
+    return get('/chat/history');
   },
 };

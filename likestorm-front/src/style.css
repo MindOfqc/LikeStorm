@@ -121,6 +121,10 @@ button:not(:disabled) { cursor: pointer; }
 .login-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; }
 .login-avatar { height: 29px; width: 29px; border-radius: 50%; background: var(--mint); }
 .login-avatar .app-icon { width: 16px; height: 16px; }
+.login-profile-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 0; border-radius: 8px; }
+.login-profile-link:hover .login-name { color: var(--coral-text); }
+.login-avatar { overflow: hidden; }
+.login-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .text-button { flex: none; min-height: 44px; padding: 0 4px; font-size: 14px; color: var(--muted); }
 .text-button:hover { color: var(--coral-text); text-decoration: underline; }
 
@@ -605,11 +609,6 @@ button:not(:disabled) { cursor: pointer; }
 
 .admin-avatar { background: var(--yellow); border-color: #9c521b; }
 .admin-badge { display: inline-block; padding: 3px 7px; border: 1px solid var(--ink); border-radius: 6px; background: var(--yellow); font-size: 12px; font-weight: 750; white-space: nowrap; }
-.captcha-box { padding: 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); font-size: 13px; }
-.captcha-track { position: relative; width: 100%; margin-top: 8px; overflow: hidden; }
-.captcha-track img { width: 100%; height: 80px; object-fit: fill; border-radius: 8px; }
-.captcha-piece { position: absolute; top: 29%; width: 8%; height: 42%; border: 2px solid var(--ink); border-radius: 4px; background: var(--coral); transform: translateX(-50%); opacity: .85; }
-.captcha-box input[type=range] { min-height: 32px; padding: 0; border: none; }
 .email-code { display: flex; gap: 8px; }
 .email-code input { min-width: 0; }
 .feature-page { padding-block: 32px 64px; }
@@ -714,10 +713,12 @@ th, td { padding: 12px; border-bottom: 1px solid var(--rule); white-space: nowra
 .chat-message-avatar { width: 36px; height: 36px; }
 .chat-message-avatar.is-own-avatar, .chat-composer-avatar { background: var(--mint); }
 .chat-message-avatar.is-admin-avatar { background: var(--yellow); }
+.chat-message-avatar img, .chat-composer-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .chat-message-content { min-width: 0; }
 .chat-message-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 1px 0 5px; font-size: 12px; }
 .chat-message-meta strong { color: var(--ink); font-weight: 850; }
 .chat-message-meta time { color: #817364; font-size: 11px; }
+.chat-history-error { margin: 10px 22px; color: var(--danger); font-size: 12px; }
 .chat-message-content > p { width: fit-content; max-width: 100%; padding: 10px 13px; border: 1px solid var(--rule); border-radius: 4px 14px 14px 14px; background: #faf6ed; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .is-own-message .chat-message-content { display: grid; justify-items: end; }
 .is-own-message .chat-message-meta { justify-content: flex-end; }
@@ -765,12 +766,15 @@ th, td { padding: 12px; border-bottom: 1px solid var(--rule); white-space: nowra
 .captcha-eyebrow { color: var(--muted); font-size: 10px; font-weight: 850; letter-spacing: .12em; }
 .captcha-dialog h2 { margin-top: 2px; }
 .captcha-dialog .captcha-instruction { margin: 13px 0 12px; color: var(--muted); line-height: 1.55; }
-.captcha-visual { position: relative; overflow: hidden; border: 1px solid #29272130; border-radius: 12px; background: #d8eddf; box-shadow: inset 0 0 0 1px #fff9; }
+.captcha-visual { position: relative; aspect-ratio: 15 / 4; overflow: hidden; border: 1px solid #29272130; border-radius: 12px; background: #d8eddf; box-shadow: inset 0 0 0 1px #fff9; }
 .captcha-visual img { display: block; width: 100%; aspect-ratio: 15 / 4; object-fit: fill; }
 .captcha-visual.is-loading img { opacity: .35; }
-.captcha-piece { position: absolute; top: 28.75%; width: 8%; height: 42.5%; border: 2px solid var(--ink); border-radius: 5px; background: var(--coral); box-shadow: 0 1px 4px #29272155; opacity: .93; transform: translateX(-50%); pointer-events: none; }
+.captcha-piece { position: absolute; top: 28.75%; width: 8%; height: 42.5%; overflow: visible; cursor: grab; touch-action: none; filter: drop-shadow(0 2px 2px #29272155); transform: translateX(-50%); }
+.captcha-piece.is-dragging { cursor: grabbing; filter: drop-shadow(0 4px 3px #29272166); }
+.captcha-piece path { fill: var(--coral); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 .captcha-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; background: #d8eddf; color: #425c49; font-size: 13px; font-weight: 750; text-align: center; }
 .captcha-placeholder .app-icon { width: 19px; height: 19px; }
+.captcha-loading-icon { animation: captcha-spin .9s linear infinite; }
 .captcha-visual.has-error { background: #fff0e9; }
 .captcha-visual.has-error .captcha-placeholder { background: #fff0e9; color: var(--danger); }
 .captcha-slider-label { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); font-size: 12px; font-weight: 750; }
@@ -784,6 +788,7 @@ th, td { padding: 12px; border-bottom: 1px solid var(--rule); white-space: nowra
 .captcha-actions .action { min-height: 42px; }
 .captcha-actions .action-neutral .app-icon { width: 16px; height: 16px; }
 .captcha-actions .action:disabled { cursor: not-allowed; }
+@keyframes captcha-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 900px) {
   .chat-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; }

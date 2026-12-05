@@ -8,7 +8,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:9199',
-        changeOrigin: true,
+        // Keep the browser host so Spring's same-origin WebSocket check matches Origin.
+        changeOrigin: false,
         ws: true,
       },
     },

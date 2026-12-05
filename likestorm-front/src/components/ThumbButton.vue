@@ -6,7 +6,7 @@
       :class="{ thumbed: hasThumb }"
       :disabled="!userStore.isLoggedIn || thumbStore.isLoading"
       :aria-pressed="hasThumb"
-      :aria-label="`${userStore.isLoggedIn ? '点赞' : '登录后可点赞'}，${count ?? 0} 个赞`"
+      :aria-label="`${userStore.isLoggedIn ? (hasThumb ? '取消点赞' : '点赞') : '登录后可点赞'}，${count ?? 0} 个赞`"
       :title="userStore.isLoggedIn ? (hasThumb ? '取消点赞' : '点赞') : '登录后可点赞'"
       @click="handleClick"
     >

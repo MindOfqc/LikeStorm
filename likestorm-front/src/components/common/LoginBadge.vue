@@ -1,9 +1,14 @@
 <template>
   <div class="login-badge">
     <template v-if="userStore.isLoggedIn">
-      <span class="login-avatar" :class="{ 'admin-avatar': userStore.currentUser?.role === 'ADMIN' }"><AppIcon name="user" /></span>
-      <span class="login-name" :title="username">{{ username }}</span>
-      <span v-if="userStore.currentUser?.role === 'ADMIN'" class="admin-badge">管理员</span>
+      <RouterLink to="/profile" class="login-profile-link" title="编辑个人资料" aria-label="编辑个人资料">
+        <span class="login-avatar" :class="{ 'admin-avatar': userStore.currentUser?.role === 'ADMIN' }">
+          <img v-if="userStore.currentUser?.avatar" :src="userStore.currentUser.avatar" alt="" />
+          <AppIcon v-else name="user" />
+        </span>
+        <span class="login-name" :title="username">{{ username }}</span>
+      </RouterLink>
+      <span v-if="userStore.currentUser?.role === 'ADMIN'" class="admin-badge">{{ username === '管理员' ? '管理员身份' : '管理员' }}</span>
       <button type="button" class="text-button" @click="logout">退出</button>
     </template>
     <RouterLink v-else :to="loginRoute" class="action action-neutral account-action">

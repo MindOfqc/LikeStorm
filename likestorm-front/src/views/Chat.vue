@@ -9,7 +9,7 @@
           <span class="chat-connection" :class="`is-${connectionState}`" role="status">
             <span class="chat-status-dot"></span>{{ status }}
           </span>
-          <span class="chat-session-count"><AppIcon name="chat" /> {{ messages.length }} 条本次消息</span>
+          <span class="chat-session-count"><AppIcon name="chat" /> {{ messages.length }} 条近期消息</span>
         </div>
       </div>
       <div class="chat-hero-art" aria-hidden="true">
@@ -66,6 +66,7 @@
             <h3>{{ connected ? '这里刚好安静' : '正在连接社区' }}</h3>
             <p>{{ connected ? '发出第一条消息，让新的讨论开始。' : '连上之后，新消息会自动出现在这里。' }}</p>
           </div>
+          <p v-if="historyError" class="chat-history-error" role="status">{{ historyError }}</p>
 
           <article
             v-for="message in messages"
@@ -74,12 +75,13 @@
             :class="{ 'is-own-message': isOwnMessage(message) }"
           >
             <span class="chat-message-avatar" :class="{ 'is-own-avatar': isOwnMessage(message), 'is-admin-avatar': message.role === 'ADMIN' }" aria-hidden="true">
-              {{ initials(message.username) }}
+              <img v-if="message.avatar" :src="message.avatar" alt="" />
+              <template v-else>{{ initials(message.username) }}</template>
             </span>
             <div class="chat-message-content">
               <div class="chat-message-meta">
                 <strong>{{ message.username }}</strong>
-                <span v-if="message.role === 'ADMIN'" class="admin-badge">管理员</span>
+                <span v-if="message.role === 'ADMIN'" class="admin-badge">{{ message.username === '管理员' ? '管理员身份' : '管理员' }}</span>
                 <time :datetime="message.receivedAt.toISOString()">{{ formatTime(message.receivedAt) }}</time>
               </div>
               <p>{{ message.content }}</p>
@@ -88,7 +90,10 @@
         </div>
 
         <form class="chat-composer" @submit.prevent="send">
-          <span class="chat-composer-avatar" aria-hidden="true">{{ initials(user.currentUser?.username) }}</span>
+          <span class="chat-composer-avatar" aria-hidden="true">
+            <img v-if="user.currentUser?.avatar" :src="user.currentUser.avatar" alt="" />
+            <template v-else>{{ initials(user.currentUser?.username) }}</template>
+          </span>
           <div class="chat-input-wrap">
             <input
               v-model.trim="content"
@@ -115,7 +120,7 @@
           <p class="chat-room-info-copy">和社区成员实时交流，分享值得讨论的新发现。</p>
           <div class="chat-room-info-list">
             <div><span>连接状态</span><strong :class="{ 'is-online': connected }"><i></i>{{ connected ? '已连接' : connectionState === 'reconnecting' ? '正在重连' : '正在连接' }}</strong></div>
-            <div><span>本次收到</span><strong>{{ messages.length }} 条消息</strong></div>
+            <div><span>近期消息</span><strong>{{ messages.length }} 条</strong></div>
           </div>
         </section>
 
@@ -139,6 +144,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
 import { useUserStore } from '../stores/user';
+import { chatApi } from '../api/services';
 
 const user = useUserStore();
 const messages = ref([]);
@@ -146,12 +152,16 @@ const content = ref('');
 const status = ref('登录后加入社区');
 const connectionState = ref('waiting');
 const connected = ref(false);
+const historyReady = ref(false);
+const historyError = ref('');
 const messageList = ref(null);
 let socket = null;
 let reconnectTimer = null;
 let reconnectAttempt = 0;
 let nextMessageId = 0;
 let leavingRoom = false;
+let historyRequest = null;
+let historyRequestId = 0;
 
 function initials(name) {
   return String(name || '友').trim().slice(0, 1) || '友';
@@ -163,6 +173,59 @@ function formatTime(date) {
 
 function isOwnMessage(message) {
   return Boolean(user.currentUser?.username) && message.username === user.currentUser.username;
+}
+
+function chatDraftKey(userId = user.currentUser?.id) {
+  return userId == null ? null : `likestorm.chat.draft.${userId}`;
+}
+
+function restoreDraft(userId) {
+  const key = chatDraftKey(userId);
+  if (!key) return;
+  try {
+    content.value = sessionStorage.getItem(key) || '';
+  } catch {
+    content.value = '';
+  }
+}
+
+function saveDraft(value) {
+  const key = chatDraftKey();
+  if (!key) return;
+  try {
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Keep typing available if browser storage is unavailable.
+  }
+}
+
+async function loadHistory() {
+  if (!user.isLoggedIn || historyReady.value) return;
+  if (historyRequest) return historyRequest;
+  const requestId = ++historyRequestId;
+  historyRequest = (async () => {
+    try {
+      const { data } = await chatApi.getHistory();
+      if (requestId !== historyRequestId || !user.isLoggedIn) return;
+      if (data?.code !== 0 || !Array.isArray(data.data)) throw new Error(data?.message || '历史消息加载失败');
+      messages.value = data.data.map(message => ({
+        ...message,
+        localId: ++nextMessageId,
+        receivedAt: new Date(message.createdAt),
+      }));
+      await nextTick();
+      if (messageList.value) messageList.value.scrollTop = messageList.value.scrollHeight;
+    } catch {
+      if (requestId === historyRequestId) historyError.value = '历史消息暂时无法加载，后续新消息仍会实时显示。';
+    } finally {
+      if (requestId === historyRequestId) {
+        historyReady.value = true;
+        historyRequest = null;
+      }
+    }
+  })();
+  return historyRequest;
 }
 
 function clearReconnect() {
@@ -183,7 +246,7 @@ function scheduleReconnect() {
 }
 
 function connect() {
-  if (!user.isLoggedIn || leavingRoom) return;
+  if (!user.isLoggedIn || !historyReady.value || leavingRoom) return;
   if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return;
   clearReconnect();
   connectionState.value = 'connecting';
@@ -254,14 +317,24 @@ function send() {
   }
 }
 
+watch(() => user.currentUser?.id, userId => {
+  if (userId != null) restoreDraft(userId);
+}, { immediate: true });
+watch(content, saveDraft);
+
 watch(() => user.isLoggedIn, loggedIn => {
   if (loggedIn) {
     leavingRoom = false;
-    connect();
+    void loadHistory().then(connect);
     return;
   }
 
   leavingRoom = true;
+  historyRequestId += 1;
+  historyRequest = null;
+  historyReady.value = false;
+  historyError.value = '';
+  messages.value = [];
   clearReconnect();
   const currentSocket = socket;
   socket = null;

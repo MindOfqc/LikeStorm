@@ -28,6 +28,10 @@ public class User implements Serializable {
 
     private String email;
 
+    private String avatar;
+
+    private String bio;
+
     @JsonIgnore
     private String passwordHash;
 

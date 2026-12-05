@@ -11,6 +11,8 @@ create table if not exists user
         primary key,
     username varchar(128) not null,
     email varchar(254) null unique,
+    avatar text null,
+    bio varchar(80) not null default '',
     passwordHash varchar(100) null,
     role varchar(16) not null default 'USER'
 );

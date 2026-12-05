@@ -49,7 +49,8 @@
             </div>
           </div>
 
-          <div v-if="chart" class="admin-chart-scroll">
+          <p v-if="chart" class="admin-scroll-hint">左右滑动查看完整趋势</p>
+          <div v-if="chart" class="admin-chart-scroll" role="region" aria-label="登录与对话趋势，可横向滚动" tabindex="0">
             <svg
               class="admin-trend-chart"
               viewBox="0 0 720 236"
@@ -136,7 +137,8 @@
           <span class="admin-chart-kicker">{{ formatCount(data.events?.length ?? 0) }} 条记录</span>
         </div>
 
-        <div class="table-scroll">
+        <p class="admin-scroll-hint">左右滑动查看完整登录记录</p>
+        <div class="table-scroll" role="region" aria-label="最近登录记录，可横向滚动" tabindex="0">
           <table class="admin-events-table">
             <thead>
               <tr>
@@ -339,6 +341,7 @@ onMounted(load);
 .admin-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .admin-legend i { width: 10px; height: 10px; border: 1px solid var(--ink); border-radius: 50%; }
 .admin-chart-scroll { overflow-x: auto; }
+.admin-scroll-hint { display: none; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
 .admin-trend-chart { display: block; width: 100%; min-width: 560px; height: auto; overflow: visible; }
 .admin-chart-note, .admin-chart-empty { color: var(--muted); font-size: 11px; line-height: 1.6; }
 .admin-chart-note { margin-top: 12px; }
@@ -367,6 +370,7 @@ onMounted(load);
   .admin-chart-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
+  .admin-scroll-hint { display: block; }
   .admin-heading { align-items: start; flex-direction: column; gap: 0; }
   .admin-heading-actions { justify-content: space-between; width: 100%; margin-top: -8px; }
   .admin-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
